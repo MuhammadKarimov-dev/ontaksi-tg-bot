@@ -1,0 +1,6 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+telethon>=1.37
+aiogram>=3.13
+cryptography>=42
+python-dotenv>=1.0

@@ -1,0 +1,15 @@
+# Maxfiy sozlamalar va sessiyalar — hech qachon commit qilinmaydi
+.env
+.env.*
+!.env.example
+data.json
+data.json.tmp
+
+# Python va virtual muhit
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Loyiha ichidagi yordamchi papkalar
+.qodo/

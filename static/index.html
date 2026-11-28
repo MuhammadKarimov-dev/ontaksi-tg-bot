@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Boshqaruv paneli</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #ffffff);
+      --text: var(--tg-theme-text-color, #17212b);
+      --hint: var(--tg-theme-hint-color, #76858f);
+      --link: var(--tg-theme-link-color, #3390ec);
+      --button: var(--tg-theme-button-color, #3390ec);
+      --button-text: var(--tg-theme-button-text-color, #ffffff);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #f1f3f5);
+      --card: var(--tg-theme-section-bg-color, var(--secondary-bg));
+      --destructive: var(--tg-theme-destructive-text-color, #e0393e);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body { margin: 0; padding: 0; }
+    html { background: var(--secondary-bg); }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      max-width: 560px;
+      margin: 0 auto;
+      padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 12px;
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    h1 { font-size: 22px; line-height: 1.2; margin: 0; font-weight: 650; }
+    h2 { font-size: 18px; line-height: 1.25; margin: 0 0 8px; font-weight: 600; }
+    .subtitle { margin: 3px 0 0; font-size: 13px; color: var(--hint); }
+
+    .view, .page { padding: 4px 16px 16px; }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .hint { margin: 6px 0 14px; font-size: 13px; color: var(--hint); }
+
+    .notice, .error {
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      margin: 0 16px 12px;
+      word-break: break-word;
+    }
+    .notice { background: var(--card); color: var(--link); }
+    .error { background: var(--destructive); color: #fff; }
+
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      color: var(--hint);
+      margin: 14px 0 6px;
+    }
+
+    input[type="tel"], input[type="text"], input[type="password"], input[type="number"], textarea {
+      width: 100%;
+      border: 1px solid rgba(128, 128, 128, 0.28);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 16px;
+      padding: 12px;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--link); }
+    textarea { resize: vertical; min-height: 120px; }
+
+    button {
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      min-height: 44px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .primary { background: var(--button); color: var(--button-text); width: 100%; margin-top: 14px; }
+    .secondary { background: rgba(128, 128, 128, 0.16); color: var(--text); width: 100%; margin-top: 8px; }
+    .actions { display: flex; flex-direction: column; }
+    .link { background: none; color: var(--link); padding: 4px 0; font-size: 14px; }
+    .text-button { background: none; color: var(--destructive); font-size: 14px; padding: 6px 0; }
+
+    .status-row { display: flex; justify-content: flex-start; margin-bottom: 4px; }
+    .status {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 999px;
+      padding: 5px 12px;
+    }
+    .status.running { background: rgba(51, 144, 236, 0.16); color: var(--link); }
+    .status.stopped { background: rgba(128, 128, 128, 0.16); color: var(--hint); }
+
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .empty { color: var(--hint); font-size: 14px; margin: 12px 0 0; }
+
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid rgba(128, 128, 128, 0.18);
+      font-size: 14px;
+    }
+    .kv:first-of-type { border-top: 0; }
+    .kv span { color: var(--hint); }
+    .kv strong { font-weight: 600; text-align: right; }
+
+    .admin-user {
+      border-top: 1px solid rgba(128, 128, 128, 0.18);
+      padding: 12px 0;
+    }
+    .admin-user:first-child { border-top: 0; }
+    .admin-name { font-weight: 600; overflow-wrap: anywhere; }
+    .admin-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .admin-meta { font-size: 12px; color: var(--hint); margin-top: 2px; }
+    .admin-row { display: flex; gap: 8px; margin-top: 8px; }
+    .admin-row input { flex: 1; min-width: 0; }
+    .admin-row button { width: auto; margin: 0; padding: 0 14px; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-left: 6px;
+      background: rgba(128, 128, 128, 0.16);
+      color: var(--hint);
+    }
+    .badge.trial, .badge.admin, .badge.paid { background: rgba(51, 144, 236, 0.16); color: var(--link); }
+    .badge.blocked { background: rgba(224, 57, 62, 0.16); color: var(--destructive); }
+
+    .group-list { margin-top: 6px; }
+    .group-avatar {
+      flex: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--secondary-bg);
+    }
+    .group-avatar.fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--button);
+      color: var(--button-text);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .group-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-top: 1px solid rgba(128, 128, 128, 0.18);
+      cursor: pointer;
+    }
+    .group-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .switch-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .switch {
+      flex: none;
+      width: 46px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, 0.32);
+      position: relative;
+      transition: background 0.2s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease;
+    }
+    .switch-input:checked + .switch { background: var(--button); }
+    .switch-input:checked + .switch::after { transform: translateX(18px); }
+    .switch-input:focus-visible + .switch { outline: 2px solid var(--link); outline-offset: 2px; }
+
+    .tabs {
+      position: fixed;
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 560px;
+      bottom: 0;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg);
+      border-top: 1px solid rgba(128, 128, 128, 0.2);
+    }
+    .tab {
+      flex: 1;
+      background: none;
+      color: var(--hint);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      border-radius: 10px;
+    }
+    .tab.active { color: var(--link); background: var(--card); }
+    .tab-icon { font-size: 20px; line-height: 1; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1 id="page-title">Kirish</h1>
+      <p class="subtitle" id="page-subtitle">Telegram hisobingizga kiring</p>
+    </div>
+    <button type="button" class="text-button" id="logout" hidden>Chiqish</button>
+  </header>
+
+  <div class="notice" id="notice" role="status" hidden></div>
+  <div class="error" id="error" role="alert" hidden></div>
+
+  <section class="view" id="login-view">
+    <div class="card">
+      <h2>Telegramga kirish</h2>
+      <p class="hint">Xabarlarni o'zingizning hisobingizdan yuborish uchun Telegramga kiring.</p>
+
+      <div id="step-phone">
+        <label class="field-label" for="phone">Telefon raqam</label>
+        <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998901234567">
+        <button type="button" class="primary" id="send-code">Kod yuborish</button>
+      </div>
+
+      <div id="step-code" hidden>
+        <label class="field-label" for="code">Tasdiqlash kodi</label>
+        <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Telegramdan kelgan kod">
+        <button type="button" class="primary" id="sign-in">Kirish</button>
+        <button type="button" class="secondary" id="resend">Yangi kod yuborish</button>
+      </div>
+
+      <div id="step-password" hidden>
+        <label class="field-label" for="password">2FA paroli</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="Hisobingiz paroli">
+        <button type="button" class="primary" id="confirm-password">Tasdiqlash</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="view" id="app-view" hidden>
+    <section class="page" id="page-xabar">
+      <div class="card">
+        <div class="status-row"><span class="status stopped" id="status">To'xtatilgan</span></div>
+        <label class="field-label" for="message">Xabar matni</label>
+        <textarea id="message" placeholder="Yuboriladigan xabarni yozing"></textarea>
+        <label class="field-label" for="interval">Oraliq (daqiqa)</label>
+        <input id="interval" type="number" min="1" step="1" value="10" inputmode="numeric">
+        <p class="hint">Xabar har N daqiqada tanlangan guruhlarga yuboriladi. Sozlamalar "Ishga tushirish" tugmasi bosilganda saqlanadi.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="start">Ishga tushirish</button>
+          <button type="button" class="secondary" id="stop" hidden>To'xtatish</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-guruhlar" hidden>
+      <div class="card">
+        <div class="row-between">
+          <h2>Xabar yuboriladigan guruhlar</h2>
+          <button type="button" class="link" id="refresh">Yangilash</button>
+        </div>
+        <p class="hint">Faqat guruhlar ko'rsatiladi. Kanallar va shaxsiy chatlar chiqariladi. O'zgarish darhol saqlanadi.</p>
+        <div class="group-list" id="groups"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-profil" hidden>
+      <div class="card">
+        <h2>Profil</h2>
+        <p class="hint" id="profile-name">Telegram hisobingiz</p>
+        <div class="kv"><span>Holat</span><strong id="profile-status">Bepul muddat</strong></div>
+        <div class="kv"><span>Balans</span><strong id="profile-balance">0 so'm</strong></div>
+        <div class="kv"><span>Kunlik to'lov</span><strong id="profile-price">1490 so'm</strong></div>
+        <div class="kv"><span>Bepul muddat tugashi</span><strong id="profile-trial">—</strong></div>
+        <p class="hint" id="profile-message"></p>
+      </div>
+    </section>
+
+    <section class="page" id="page-admin" hidden>
+      <div class="card">
+        <div class="row-between">
+          <h2>Foydalanuvchilar</h2>
+          <button type="button" class="link" id="admin-refresh">Yangilash</button>
+        </div>
+        <p class="hint">To'lovni olgandan keyin foydalanuvchi balansiga miqdorni qo'ying. Kunlik summa avtomatik yechib boriladi.</p>
+        <div id="admin-users"></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="tabs" id="tabs" hidden>
+    <button type="button" class="tab active" data-page="xabar">
+      <span class="tab-icon" aria-hidden="true">&#9993;</span><span>Xabar</span>
+    </button>
+    <button type="button" class="tab" data-page="guruhlar">
+      <span class="tab-icon" aria-hidden="true">&#9673;</span><span>Guruhlar</span>
+    </button>
+    <button type="button" class="tab" data-page="profil">
+      <span class="tab-icon" aria-hidden="true">&#9679;</span><span>Profil</span>
+    </button>
+    <button type="button" class="tab" data-page="admin" id="tab-admin" hidden>
+      <span class="tab-icon" aria-hidden="true">&#9881;</span><span>Admin</span>
+    </button>
+  </nav>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (tg) {
+        tg.ready();
+        tg.expand();
+      }
+
+      const $ = function (id) { return document.getElementById(id); };
+      let currentPhone = '';
+      let busy = false;
+      let appState = null;
+
+      function showError(text) {
+        $('error').textContent = text;
+        $('error').hidden = false;
+      }
+      function clearError() {
+        $('error').textContent = '';
+        $('error').hidden = true;
+      }
+      function showNotice(text) {
+        $('notice').textContent = text;
+        $('notice').hidden = false;
+      }
+      function clearNotice() {
+        $('notice').textContent = '';
+        $('notice').hidden = true;
+      }
+
+      async function api(path, method, body) {
+        let response;
+        try {
+          response = await fetch('/api' + path, {
+            method: method || 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Init-Data': tg ? tg.initData : ''
+            },
+            body: body === undefined ? undefined : JSON.stringify(body)
+          });
+        } catch (e) {
+          throw new Error('Internet aloqasi yo\'q. Qaytadan urining.');
+        }
+        let data = null;
+        try { data = await response.json(); } catch (e) { data = null; }
+        if (!response.ok) {
+          const detail = data && data.detail;
+          throw new Error(typeof detail === 'string' ? detail : 'Xatolik yuz berdi. Qaytadan urining.');
+        }
+        return data || {};
+      }
+
+      function setBusy(value) {
+        busy = value;
+        document.querySelectorAll('button').forEach(function (button) {
+          button.disabled = value;
+        });
+      }
+
+      function showLogin(stage) {
+        $('login-view').hidden = false;
+        $('app-view').hidden = true;
+        $('tabs').hidden = true;
+        $('logout').hidden = true;
+        $('page-title').textContent = 'Kirish';
+        $('page-subtitle').textContent = 'Telegram hisobingizga kiring';
+        $('step-phone').hidden = stage !== 'phone';
+        $('step-code').hidden = stage !== 'code';
+        $('step-password').hidden = stage !== 'password';
+        $('phone').readOnly = stage !== 'phone';
+      }
+
+      function adminWithoutSession() {
+        return !!(appState && appState.admin && !appState.has_session);
+      }
+
+      function setStatus(running) {
+        $('status').textContent = running ? 'Ishlayapti' : 'To\'xtatilgan';
+        $('status').className = 'status ' + (running ? 'running' : 'stopped');
+        const locked = adminWithoutSession();
+        $('start').hidden = !!running || locked;
+        $('stop').hidden = !running || locked;
+      }
+
+      function selectPage(page) {
+        ['xabar', 'guruhlar', 'profil', 'admin'].forEach(function (name) {
+          $('page-' + name).hidden = name !== page;
+        });
+        document.querySelectorAll('.tab').forEach(function (tab) {
+          tab.classList.toggle('active', tab.dataset.page === page);
+        });
+        const titles = {
+          xabar: ['Xabar', 'Avtomatik yuborish sozlamalari'],
+          guruhlar: ['Guruhlar', 'Xabar yuboriladigan guruhlar'],
+          profil: ['Profil', 'Hisob va balans'],
+          admin: ['Admin', 'Foydalanuvchilar va to\'lovlar']
+        };
+        const item = titles[page] || titles.xabar;
+        $('page-title').textContent = item[0];
+        $('page-subtitle').textContent = item[1];
+
+        $('refresh').hidden = false;
+        clearNotice();
+      }
+
+      function formatDate(timestamp) {
+        if (!timestamp) return '—';
+        return new Date(timestamp * 1000).toLocaleString('uz-UZ', {
+          year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+      }
+
+      function fillProfile(state) {
+        const labels = {
+          trial: 'Bepul muddat',
+          paid: 'To\'langan',
+          admin: 'Administrator',
+          blocked: 'Bloklangan'
+        };
+        const price = Number(state.price || 0).toLocaleString('uz-UZ');
+        const name = (state.first_name || 'Foydalanuvchi') + (state.username ? ' @' + state.username : '');
+        $('profile-name').textContent = name;
+        $('profile-status').textContent = labels[state.status] || state.status || '—';
+        $('profile-balance').textContent = Number(state.balance || 0).toLocaleString('uz-UZ') + ' so\'m';
+        $('profile-price').textContent = price + ' so\'m / kun';
+        $('profile-trial').textContent = formatDate(state.trial_ends_at);
+
+        let message = 'Administrator huquqiga egasiz.';
+        if (state.status === 'blocked') {
+          message = state.blocked_message || 'Balansingiz yetarli emas. Admin bilan bog\'laning.';
+        } else if (state.status === 'trial') {
+          message = 'Bepul muddat tugagach, hisobingizdan har kun ' + price + ' so\'m yechib olinadi.';
+        } else if (state.status === 'paid') {
+          message = 'Balansingiz yetarli. Xabar yuborish davom etadi.';
+        }
+        $('profile-message').textContent = message;
+      }
+
+      function renderAdminUsers(users) {
+        const list = $('admin-users');
+        list.textContent = '';
+        if (!users.length) {
+          const empty = document.createElement('p');
+          empty.className = 'empty';
+          empty.textContent = 'Hali foydalanuvchi yo\'q.';
+          list.appendChild(empty);
+          return;
+        }
+        users.forEach(function (user) {
+          const box = document.createElement('div');
+          box.className = 'admin-user';
+
+          const name = document.createElement('div');
+          name.className = 'admin-name';
+          name.textContent = (user.first_name || 'Foydalanuvchi') + (user.username ? ' @' + user.username : '');
+
+          const badges = document.createElement('div');
+          badges.className = 'admin-badges';
+          const statusLabels = {
+            trial: 'Bepul', paid: 'To\'langan', admin: 'Admin', blocked: 'Bloklangan'
+          };
+          const statusBadge = document.createElement('span');
+          statusBadge.className = 'badge ' + (user.status || '');
+          statusBadge.textContent = statusLabels[user.status] || user.status || '—';
+          const groupsBadge = document.createElement('span');
+          groupsBadge.className = 'badge';
+          groupsBadge.textContent = (user.groups_count || 0) + ' guruh · '
+            + (user.enabled_count || 0) + ' yoqilgan';
+          badges.appendChild(statusBadge);
+          badges.appendChild(groupsBadge);
+
+          const meta = document.createElement('div');
+          meta.className = 'admin-meta';
+          meta.textContent = 'ID: ' + user.id + ' · Qo\'shilgan: ' + formatDate(user.created_at)
+            + (user.running ? ' · Ishlayapti' : '');
+
+          const meta2 = document.createElement('div');
+          meta2.className = 'admin-meta';
+          meta2.textContent = 'Balans: '
+            + Number(user.balance || 0).toLocaleString('uz-UZ') + ' so\'m';
+
+          const row = document.createElement('div');
+          row.className = 'admin-row';
+          const input = document.createElement('input');
+          input.type = 'number';
+          input.min = '1';
+          input.placeholder = 'Miqdor (so\'m)';
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'primary';
+          button.textContent = 'Qo\'shish';
+          button.addEventListener('click', async function () {
+            const amount = Number(input.value);
+            if (!Number.isInteger(amount) || amount < 1) {
+              showError('Miqdor butun son va kamida 1 bo\'lishi kerak.');
+              return;
+            }
+            clearError();
+            setBusy(true);
+            try {
+              await api('/admin/topup', 'POST', { user_id: user.id, amount: amount });
+              input.value = '';
+              await loadAdminUsers();
+              const state = await api('/state');
+              if (state.authenticated) {
+                appState = state;
+                fillProfile(state);
+              }
+              showNotice('Balans to\'ldirildi.');
+            } catch (e) {
+              showError(e.message);
+            } finally {
+              setBusy(false);
+            }
+          });
+
+          row.appendChild(input);
+          row.appendChild(button);
+          box.appendChild(name);
+          box.appendChild(badges);
+          box.appendChild(meta);
+          box.appendChild(meta2);
+          box.appendChild(row);
+          list.appendChild(box);
+        });
+      }
+
+      async function loadAdminUsers() {
+        try {
+          const data = await api('/admin/users');
+          renderAdminUsers(data.users || []);
+        } catch (e) {
+          showError(e.message);
+        }
+      }
+
+      function showApp(state) {
+        $('login-view').hidden = true;
+        $('app-view').hidden = false;
+        $('tabs').hidden = false;
+        if (state) {
+          appState = state;
+          $('message').value = state.message || '';
+          $('interval').value = state.interval || 10;
+          setStatus(!!state.running);
+          fillProfile(state);
+        }
+        $('logout').hidden = !!(appState && appState.admin);
+        $('tab-admin').hidden = !(appState && appState.admin);
+        document.querySelectorAll('.tab').forEach(function (tab) {
+          const page = tab.dataset.page;
+          if (page === 'admin') return;
+          tab.hidden = !!(appState && appState.admin && (page === 'xabar' || page === 'guruhlar'));
+        });
+        selectPage(appState && appState.admin ? 'admin' : 'xabar');
+      }
+
+      function renderGroups(groups) {
+        const list = $('groups');
+        list.textContent = '';
+        if (!groups.length) {
+          const empty = document.createElement('p');
+          empty.className = 'empty';
+          empty.textContent = 'Guruh topilmadi. Avval guruhga a\'zo bo\'lib, so\'ngra "Yangilash" tugmasini bosing.';
+          list.appendChild(empty);
+          return;
+        }
+        groups.forEach(function (group) {
+          const row = document.createElement('label');
+          row.className = 'group-row';
+
+          const avatar = group.photo ? document.createElement('img') : document.createElement('div');
+          if (group.photo) {
+            avatar.className = 'group-avatar';
+            avatar.src = group.photo;
+            avatar.alt = '';
+          } else {
+            avatar.className = 'group-avatar fallback';
+            avatar.textContent = (group.title || '?').trim().charAt(0).toUpperCase();
+          }
+
+          const title = document.createElement('span');
+          title.className = 'group-title';
+          title.textContent = group.title;
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.className = 'switch-input';
+          input.checked = !!group.enabled;
+          const track = document.createElement('span');
+          track.className = 'switch';
+          row.appendChild(avatar);
+          row.appendChild(title);
+          row.appendChild(input);
+          row.appendChild(track);
+          input.addEventListener('change', async function () {
+            const wanted = input.checked;
+            try {
+              await api('/toggle', 'POST', { group_id: group.id, enabled: wanted });
+            } catch (e) {
+              input.checked = !wanted;
+              showError(e.message);
+            }
+          });
+          list.appendChild(row);
+        });
+      }
+
+      async function loadGroups() {
+        try {
+          const data = await api('/groups');
+          renderGroups(data.groups || []);
+        } catch (e) {
+          showError(e.message);
+        }
+      }
+
+      async function sendCode(phone) {
+        clearError();
+        clearNotice();
+        const normalized = phone.replace(/[\s()\-]/g, '');
+        if (!/^\+?\d{7,15}$/.test(normalized)) {
+          showError('Raqam noto\'g\'ri. +998901234567 ko\'rinishida kiriting.');
+          return;
+        }
+        setBusy(true);
+        try {
+          await api('/send_code', 'POST', { phone: normalized });
+          currentPhone = normalized.charAt(0) === '+' ? normalized : '+' + normalized;
+          showLogin('code');
+          showNotice('Kod yuborildi. Telegramdan kelgan kodni kiriting.');
+          $('code').focus();
+        } catch (e) {
+          showError(e.message);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function signIn(withPassword) {
+        clearError();
+        clearNotice();
+        if (!withPassword && !$('code').value.trim()) {
+          showError('Tasdiqlash kodini kiriting.');
+          return;
+        }
+        if (withPassword && !$('password').value) {
+          showError('2FA parolini kiriting.');
+          return;
+        }
+        setBusy(true);
+        try {
+          const data = await api('/sign_in', 'POST', {
+            phone: currentPhone || $('phone').value,
+            code: $('code').value.trim(),
+            password: withPassword ? $('password').value : null
+          });
+          if (data.stage === 'password') {
+            showLogin('password');
+            showNotice('Hisob 2FA paroli bilan himoyalangan. Parolni kiriting.');
+            $('password').focus();
+          } else {
+            const state = await api('/state');
+            showApp(state);
+            await loadGroups();
+            showNotice('Muvaffaqiyatli kirdingiz.');
+          }
+        } catch (e) {
+          showError(e.message);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      function logout() {
+        const run = async function () {
+          clearError();
+          setBusy(true);
+          try {
+            await api('/logout', 'POST', {});
+            currentPhone = '';
+            $('phone').value = '';
+            $('code').value = '';
+            $('password').value = '';
+            showLogin('phone');
+            showNotice('Hisobdan chiqdingiz. Sessiya o\'chirildi.');
+          } catch (e) {
+            showError(e.message);
+          } finally {
+            setBusy(false);
+          }
+        };
+        const question = 'Hisobdan chiqib, barcha sozlamalarni o\'chirishni tasdiqlaysizmi?';
+        if (tg && typeof tg.showConfirm === 'function') {
+          tg.showConfirm(question, function (ok) { if (ok) run(); });
+        } else if (window.confirm(question)) {
+          run();
+        }
+      }
+
+      $('send-code').addEventListener('click', function () { sendCode($('phone').value); });
+      $('resend').addEventListener('click', function () { sendCode(currentPhone); });
+      $('sign-in').addEventListener('click', function () { signIn(false); });
+      $('confirm-password').addEventListener('click', function () { signIn(true); });
+      $('logout').addEventListener('click', logout);
+      $('refresh').addEventListener('click', function () { clearError(); loadGroups(); });
+      $('admin-refresh').addEventListener('click', function () { clearError(); loadAdminUsers(); });
+
+      document.querySelectorAll('.tab').forEach(function (tab) {
+        tab.addEventListener('click', async function () {
+          if (busy) return;
+          clearError();
+          const page = tab.dataset.page;
+          selectPage(page);
+          if (page === 'admin') {
+            await loadAdminUsers();
+          } else if (page === 'profil') {
+            try {
+              appState = await api('/state');
+              fillProfile(appState);
+            } catch (e) {
+              showError(e.message);
+            }
+          }
+        });
+      });
+
+      $('start').addEventListener('click', async function () {
+        clearError();
+        clearNotice();
+        const interval = Number($('interval').value);
+        if (!Number.isInteger(interval) || interval < 1) {
+          showError('Oraliq kamida 1 daqiqa bo\'lishi kerak.');
+          return;
+        }
+        setBusy(true);
+        try {
+          await api('/settings', 'POST', { message: $('message').value, interval: interval });
+          const state = await api('/start', 'POST', {});
+          setStatus(!!state.running);
+          showNotice('Xabar yuborish boshlandi.');
+        } catch (e) {
+          showError(e.message);
+        } finally {
+          setBusy(false);
+        }
+      });
+
+      $('stop').addEventListener('click', async function () {
+        clearError();
+        clearNotice();
+        setBusy(true);
+        try {
+          const state = await api('/stop', 'POST', {});
+          setStatus(!!state.running);
+          showNotice('Xabar yuborish to\'xtatildi.');
+        } catch (e) {
+          showError(e.message);
+        } finally {
+          setBusy(false);
+        }
+      });
+
+      (async function init() {
+        try {
+          const state = await api('/state');
+          if (state.authenticated) {
+            showApp(state);
+            if (state.admin) {
+              await loadAdminUsers();
+            } else {
+              await loadGroups();
+            }
+          } else {
+            showLogin(state.stage || 'phone');
+          }
+        } catch (e) {
+          showLogin('phone');
+          showError(e.message);
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
